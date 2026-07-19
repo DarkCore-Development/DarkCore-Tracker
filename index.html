@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BREAKOUT TRACKER V2</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background: rgba(0, 0, 0, 0);
+      color: #fff;
+      overflow: hidden;
+      user-select: none;
+      padding: 10px;
+    }
+
+    /* BARRA DE ARRASTAR COM BOTÃO FECHAR */
+    .drag-bar-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .drag-bar {
+      flex-grow: 1;
+      height: 100%;
+      -webkit-app-region: drag;
+      cursor: move;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #666;
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 0 8px;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .close-btn:hover {
+      color: #fff;
+      background: #ff4747;
+    }
+
+    .hud-container.obs-mode-active .drag-bar-container { display: none; }
+
+    .hud-container {
+      width: 300px;
+      background: rgba(10, 10, 10, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 5px 20px 20px 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+    }
+
+    /* OBS GHOST MODE */
+    .hud-container.obs-mode-active {
+      background: rgba(0, 0, 0, 0) !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      padding-top: 15px;
+    }
+    .hud-container.obs-mode-active .hide-on-obs { display: none !important; }
+    .hud-container.obs-mode-active .map-dropdown {
+      background: transparent !important;
+      border-color: transparent !important;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #ff6b00;
+      margin-top: 10px;
+      margin-bottom: 20px;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+    }
+
+    .label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .value { font-weight: bold; }
+    
+    .stats-pct {
+      font-size: 13px;
+      color: #00f5d4;
+      font-weight: bold;
+      margin-left: 8px;
+    }
+
+    .survival-pct {
+      font-size: 13px;
+      font-weight: bold;
+      margin-left: 8px;
+    }
+
+    .gold-value {
+      color: #ffd700;
+      font-weight: bold;
+      text-shadow: 0 0 4px rgba(255, 215, 0, 0.4);
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px dashed rgba(255, 255, 255, 0.2);
+      margin: 15px 0;
+    }
+
+    .map-dropdown {
+      background: #1a1a1a;
+      color: #ffb703;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 2px 4px;
+      cursor: pointer;
+      border-radius: 2px;
+      text-align: right;
+    }
+    .map-dropdown:focus { outline: none; border-color: #ffb703; }
+    .map-dropdown option { background: #1a1a1a; color: #fff; }
+
+    .key-status { color: #00f5d4; font-weight: bold; }
+
+    .settings-title {
+      font-size: 11px;
+      color: #666;
+      letter-spacing: 1px;
+      margin-top: 15px;
+      margin-bottom: 8px;
+    }
+
+    .hotkey-mapping-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .hotkey-field {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    .hotkey-input {
+      width: 55px;
+      background: #1a1a1a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      color: #ff6b00;
+      text-align: center;
+      padding: 2px;
+      font-family: 'Consolas', monospace;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .hotkey-input:focus { border-color: #ffb703; background: #252525; outline: none; }
+
+    .reset-btn {
+      width: 100%;
+      background: #2a0808;
+      border: 1px solid #5a1818;
+      color: #ff4747;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 6px;
+      margin-top: 15px;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .reset-btn:hover { background: #ff4747; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <div class="hud-container" id="hudContainer">
+    <div class="drag-bar-container">
+      <div class="drag-bar"></div>
+      <button class="close-btn" id="closeBtn" title="Fechar Aplicativo">X</button>
+    </div>
+    
+    <div class="title">BREAKOUT TRACKER</div>
+
+    <!-- LOOT -->
+    <div class="section">
+      <div class="row">
+        <span class="label">🗝 Safes</span>
+        <span class="value">
+          <span id="v-safes">0</span>
+          <span class="stats-pct" id="v-safes-pct">(0% Key / 0% Free)</span>
+        </span>
+      </div>
+      <div class="row">
+        <span class="label">🔴 Reds</span>
+        <span class="value" id="v-reds">0</span>
+      </div>
+      <div class="row">
+        <span class="label">🥇 Golds</span>
+        <span class="value gold-value" id="v-golds">0</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- COMBAT -->
+    <div class="section">
+      <div class="row">
+        <span class="label">☠ Kills</span>
+        <span class="value" id="v-kills">0</span>
+      </div>
+      <div class="row">
+        <span class="label">💀 Deaths</span>
+        <span class="value" id="v-deaths">0</span>
+      </div>
+      <div class="row">
+        <span class="label">🚁 Extractions</span>
+        <span class="value">
+          <span id="v-extractions">0</span>
+          <span class="survival-pct" id="v-survival-pct">(100% SR)</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- RAID CONFIG -->
+    <div class="section">
+      <div class="row">
+        <span class="label">📍 Map</span>
+        <select class="map-dropdown" id="v-map-select">
+          <option value="Valley">Valley</option>
+          <option value="Farm">Farm</option>
+          <option value="Northridge">Northridge</option>
+          <option value="Airport">Airport</option>
+          <option value="Armory">Armory</option>
+          <option value="TV Station">TV Station</option>
+        </select>
+      </div>
+      <div class="row">
+        <span class="label">🔑 Mode</span>
+        <span class="key-status" id="v-key">Key</span>
+      </div>
+    </div>
+
+    <!-- CONFIGURAÇÕES -->
+    <div class="hide-on-obs">
+      <div class="divider"></div>
+      <div class="settings-title">MAP KEYBINDS:</div>
+      <div class="hotkey-mapping-grid">
+        <div class="hotkey-field"><span>Safe:</span><input type="text" class="hotkey-input" id="hk-safes" readonly></div>
+        <div class="hotkey-field"><span>Red:</span><input type="text" class="hotkey-input" id="hk-reds" readonly></div>
+        <div class="hotkey-field"><span>Gold:</span><input type="text" class="hotkey-input" id="hk-golds" readonly></div>
+        <div class="hotkey-field"><span>Kill:</span><input type="text" class="hotkey-input" id="hk-kills" readonly></div>
+        <div class="hotkey-field"><span>Death:</span><input type="text" class="hotkey-input" id="hk-deaths" readonly></div>
+        <div class="hotkey-field"><span>Extr:</span><input type="text" class="hotkey-input" id="hk-extractions" readonly></div>
+        <div class="hotkey-field"><span>Map:</span><input type="text" class="hotkey-input" id="hk-maps" readonly></div>
+        <div class="hotkey-field"><span>Mode:</span><input type="text" class="hotkey-input" id="hk-keyMode" readonly></div>
+      </div>
+
+      <button class="reset-btn" id="resetBtn" onclick="resetAllStats()">RESET STATS</button>
+    </div>
+    
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    let data = {
+      safesKey: 0,
+      safesFree: 0,
+      reds: 0,
+      golds: 0,
+      kills: 0,
+      deaths: 0,
+      extractions: 0,
+      hasKey: true,
+      currentMapIndex: 0
+    };
+
+    const defaultHotkeys = {
+      safes: "F8", reds: "F9", golds: "F7",
+      kills: "F6", deaths: "F5", extractions: "F4",
+      maps: "F2", keyMode: "F3"
+    };
+
+    const hudContainer = document.getElementById('hudContainer');
+    const mapSelect = document.getElementById('v-map-select');
+    const closeBtn = document.getElementById('closeBtn');
+
+    const inputs = {
+      safes: document.getElementById('hk-safes'),
+      reds: document.getElementById('hk-reds'),
+      golds: document.getElementById('hk-golds'),
+      kills: document.getElementById('hk-kills'),
+      deaths: document.getElementById('hk-deaths'),
+      extractions: document.getElementById('hk-extractions'),
+      maps: document.getElementById('hk-maps'),
+      keyMode: document.getElementById('hk-keyMode')
+    };
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        ipcRenderer.send('window-close');
+      });
+    }
+
+    function loadSavedData() {
+      try {
+        const savedData = localStorage.getItem('tracker_data');
+        if (savedData) {
+          data = JSON.parse(savedData);
+        }
+      } catch (e) {
+        console.error("Erro ao carregar contadores:", e);
+      }
+      
+      Object.keys(inputs).forEach(key => {
+        if (inputs[key]) {
+          const savedValue = localStorage.getItem(`hk_${key}`);
+          inputs[key].value = savedValue ? savedValue : defaultHotkeys[key];
+        }
+      });
+
+      updateInterfaceDOM();
+    }
+
+    function saveData() {
+      localStorage.setItem('tracker_data', JSON.stringify(data));
+    }
+
+    function sendHotkeysToSystem() {
+      const currentBinds = {};
+      Object.keys(inputs).forEach(key => {
+        if (inputs[key]) {
+          currentBinds[key] = inputs[key].value;
+          localStorage.setItem(`hk_${key}`, inputs[key].value);
+        }
+      });
+      ipcRenderer.send('save-hotkeys', currentBinds);
+    }
+
+    function updateInterfaceDOM() {
+      const totalSafes = (data.safesKey || 0) + (data.safesFree || 0);
+      document.getElementById('v-safes').textContent = totalSafes;
+      
+      if (totalSafes > 0) {
+        const realKeyPct = Math.round(((data.safesKey || 0) / totalSafes) * 100);
+        const realFreePct = Math.round(((data.safesFree || 0) / totalSafes) * 100);
+        document.getElementById('v-safes-pct').textContent = `(${realKeyPct}% Key / ${realFreePct}% Free)`;
+      } else {
+        document.getElementById('v-safes-pct').textContent = `(0% Key / 0% Free)`;
+      }
+
+      document.getElementById('v-reds').textContent = data.reds || 0;
+      document.getElementById('v-golds').textContent = data.golds || 0;
+      document.getElementById('v-kills').textContent = data.kills || 0;
+      document.getElementById('v-deaths').textContent = data.deaths || 0;
+      document.getElementById('v-extractions').textContent = data.extractions || 0;
+      
+      const totalRaids = (data.extractions || 0) + (data.deaths || 0);
+      const survivalEl = document.getElementById('v-survival-pct');
+      if (totalRaids > 0) {
+        const survivalRate = Math.round(((data.extractions || 0) / totalRaids) * 100);
+        survivalEl.textContent = `(${survivalRate}% SR)`;
+        if (survivalRate >= 50) {
+          survivalEl.style.color = "#00ff66";
+        } else {
+          survivalEl.style.color = "#ff477e";
+        }
+      } else {
+        survivalEl.textContent = "(100% SR)";
+        survivalEl.style.color = "#00ff66";
+      }
+
+      const el = document.getElementById('v-key');
+      el.textContent = data.hasKey ? "Key" : "No Key";
+      el.style.color = data.hasKey ? "#00f5d4" : "#ff477e";
+
+      if (mapSelect) mapSelect.selectedIndex = data.currentMapIndex || 0;
+    }
+
+    Object.keys(inputs).forEach(key => {
+      if (inputs[key]) {
+        inputs[key].addEventListener('keydown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          let keyName = e.key;
+          
+          if (keyName.length === 1) {
+            keyName = keyName.toUpperCase();
+          } else {
+            if (keyName === " ") keyName = "SPACE";
+          }
+          
+          inputs[key].value = keyName;
+          
+          localStorage.setItem(`hk_${key}`, keyName);
+          sendHotkeysToSystem();
+        });
+      }
+    });
+
+    if (mapSelect) {
+      mapSelect.addEventListener('change', () => {
+        data.currentMapIndex = mapSelect.selectedIndex;
+        saveData();
+      });
+    }
+
+    ipcRenderer.on('add-safe', () => { 
+      if (data.hasKey) {
+        data.safesKey = (data.safesKey || 0) + 1;
+      } else {
+        data.safesFree = (data.safesFree || 0) + 1;
+      }
+      saveData();
+      updateInterfaceDOM();
+    });
+
+    ipcRenderer.on('add-red', () => { data.reds = (data.reds || 0) + 1; saveData(); updateInterfaceDOM(); });
+    ipcRenderer.on('add-gold', () => { data.golds = (data.golds || 0) + 1; saveData(); updateInterfaceDOM(); });
+    ipcRenderer.on('add-kill', () => { data.kills = (data.kills || 0) + 1; saveData(); updateInterfaceDOM(); });
+    ipcRenderer.on('add-death', () => { data.deaths = (data.deaths || 0) + 1; saveData(); updateInterfaceDOM(); });
+    ipcRenderer.on('add-extraction', () => { data.extractions = (data.extractions || 0) + 1; saveData(); updateInterfaceDOM(); });
+    
+    ipcRenderer.on('next-map', () => {
+      if (mapSelect) {
+        data.currentMapIndex = (mapSelect.selectedIndex + 1) % mapSelect.options.length;
+        saveData();
+        updateInterfaceDOM();
+      }
+    });
+
+    ipcRenderer.on('toggle-key', () => {
+      data.hasKey = !data.hasKey;
+      saveData();
+      updateInterfaceDOM();
+    });
+
+    function resetAllStats() {
+      data.safesKey = 0; data.safesFree = 0; data.reds = 0; data.golds = 0;
+      data.kills = 0; data.deaths = 0; data.extractions = 0;
+      data.hasKey = true; data.currentMapIndex = 0;
+      saveData();
+      updateInterfaceDOM();
+    }
+
+    ipcRenderer.on('reset-stats', () => { resetAllStats(); });
+
+    ipcRenderer.on('toggle-obs-mode', (event, isGhostMode) => {
+      if (isGhostMode) hudContainer.classList.add('obs-mode-active');
+      else hudContainer.classList.remove('obs-mode-active');
+    });
+
+    loadSavedData();
+    sendHotkeysToSystem();
+  </script>
+</body>
+</html>

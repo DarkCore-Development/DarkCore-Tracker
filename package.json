@@ -1,0 +1,45 @@
+{
+  "name": "breakout-tracker",
+  "version": "2.0.2",
+  "description": "Tracker de estatísticas para Arena Breakout",
+  "author": "DARKCORE DEVELOPMENT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "publish": "electron-builder --win nsis -p always"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DarkCore-Development/DarkCore-Tracker.git"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.breakout.tracker",
+    "productName": "Breakout Tracker",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "DarkCore-Development",
+        "repo": "DarkCore-Tracker"
+      }
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Breakout Tracker"
+    }
+  }
+}
