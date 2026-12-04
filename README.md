@@ -1,2 +1,1 @@
-# DarkCore-Tracker
-🎮 Official repository for DarkCore Tracker — An advanced statistical tracker for Arena Breakout integrated with cloud databases and automated reports. Powered by DarkCore Development.
+BREAKOUT TRACKER // EXTRACTION LEDGER - Ultimate V3App desktop para jogadores de Arena Breakout: Infinite gerenciarem suas raids como um negócio.O que ele faz:Registra mapa, modo, kills, custo do kit e muniçãoCalcula Lucro Líquido por raid: Loot Extraído - Custo TotalAtualiza Patrimônio Líquido, Taxa de Sobrevivência e Lucratividade em tempo realGráfico de Evolução do PatrimônioHistórico completo de raidsSistema de Login com Call SignSuporte a 11 idiomas (PT-BR, EN-US, EN-UK, ES, FR, IT, NO, RU, CN, JP, KR)Stack: Python + Interface Gráfica + Banco de Dados
